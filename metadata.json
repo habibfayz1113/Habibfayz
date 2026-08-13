@@ -1,0 +1,6 @@
+{
+  "name": "Habibfayz Social",
+  "description": "An Uzbek-focused modern social media platform with feed, explore, post creation, notifications, profile, dark mode, and multi-language support.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

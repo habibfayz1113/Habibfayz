@@ -1,0 +1,118 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Helper function to check if requesting user's document has 'role' == 'admin'
+    function isAdmin() {
+      return request.auth != null 
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
+    }
+
+    // User Profiles & User Subcollections in 'users' collection
+    match /users/{userId} {
+      // Public read access for profile viewing; administrative reads/queries protected by server/rules
+      allow read: if true;
+
+      // Only allow user creation with default 'user' role and non-admin fields
+      allow create: if request.auth != null 
+                    && request.auth.uid == userId 
+                    && request.resource.data.role == 'user' 
+                    && request.resource.data.isVerified == false
+                    && request.resource.data.followersCount == 0
+                    && request.resource.data.followingCount == 0
+                    && request.resource.data.postsCount == 0;
+
+      // Allow updates if user is Admin OR updating own non-admin profile fields
+      allow update: if request.auth != null && (
+        isAdmin() || (
+          request.auth.uid == userId 
+          && request.resource.data.role == resource.data.role 
+          && request.resource.data.isVerified == resource.data.isVerified
+          && request.resource.data.uid == resource.data.uid
+          && request.resource.data.followersCount == resource.data.followersCount
+          && request.resource.data.followingCount == resource.data.followingCount
+          && request.resource.data.postsCount == resource.data.postsCount
+        ) || (
+          // Allow updating interaction counters during follow/unfollow and post actions
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['followersCount', 'followingCount', 'postsCount', 'updatedAt'])
+        )
+      );
+
+      // Only admins can perform user document deletion
+      allow delete: if isAdmin();
+
+      // Subcollection: following
+      match /following/{targetUserId} {
+        allow read: if true;
+        allow create, delete: if request.auth != null && (request.auth.uid == userId || isAdmin());
+      }
+
+      // Subcollection: followers
+      match /followers/{followerUserId} {
+        allow read: if true;
+        allow create, delete: if request.auth != null && (request.auth.uid == followerUserId || isAdmin());
+      }
+
+      // Subcollection: savedPosts
+      match /savedPosts/{postId} {
+        allow read, write: if request.auth != null && (request.auth.uid == userId || isAdmin());
+      }
+    }
+
+    // Username reservation mapping
+    match /usernames/{usernameDoc} {
+      allow read: if true;
+      allow create: if request.auth != null 
+                    && request.resource.data.uid == request.auth.uid 
+                    && !exists(/databases/$(database)/documents/usernames/$(usernameDoc));
+      allow update, delete: if isAdmin();
+    }
+
+    // Posts & Post Subcollections
+    match /posts/{postId} {
+      allow read: if true;
+      allow create: if request.auth != null;
+      allow update: if request.auth != null && (
+        isAdmin() ||
+        request.resource.data.userId == request.auth.uid ||
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likesCount', 'commentsCount', 'sharesCount', 'updatedAt'])
+      );
+      allow delete: if request.auth != null && (resource.data.userId == request.auth.uid || isAdmin());
+
+      // Subcollection: likes
+      match /likes/{likeUserId} {
+        allow read: if true;
+        allow create, delete: if request.auth != null && (request.auth.uid == likeUserId || isAdmin());
+      }
+
+      // Subcollection: comments
+      match /comments/{commentId} {
+        allow read: if true;
+        allow create: if request.auth != null && request.resource.data.authorId == request.auth.uid;
+        allow update, delete: if request.auth != null && (resource.data.authorId == request.auth.uid || isAdmin());
+      }
+    }
+
+    // Top-Level Notifications
+    match /notifications/{notificationId} {
+      allow read: if request.auth != null && (resource.data.recipientId == request.auth.uid || isAdmin());
+      allow create: if request.auth != null;
+      allow update, delete: if request.auth != null && (resource.data.recipientId == request.auth.uid || isAdmin());
+    }
+
+    // Placeholders for future phases
+    match /messages/{messageId} {
+      allow read, write: if request.auth != null;
+    }
+
+    match /conversations/{conversationId} {
+      allow read, write: if request.auth != null;
+    }
+
+    match /reports/{reportId} {
+      allow create: if request.auth != null;
+      allow read, update, delete: if isAdmin();
+    }
+  }
+}

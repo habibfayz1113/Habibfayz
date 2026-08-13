@@ -1,0 +1,81 @@
+{
+  "entities": {
+    "users": {
+      "title": "users",
+      "description": "User profiles collection",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "fullName": { "type": "string" },
+        "username": { "type": "string" },
+        "email": { "type": "string" },
+        "photoURL": { "type": "string" },
+        "bio": { "type": "string" },
+        "followersCount": { "type": "number" },
+        "followingCount": { "type": "number" },
+        "postsCount": { "type": "number" },
+        "isVerified": { "type": "boolean" },
+        "role": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "fullName", "username", "email"]
+    },
+    "usernames": {
+      "title": "usernames",
+      "description": "Username mapping collection for uniqueness",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid"]
+    },
+    "posts": {
+      "title": "posts",
+      "description": "Social posts collection",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "caption": { "type": "string" }
+      }
+    },
+    "comments": {
+      "title": "comments",
+      "description": "Comments collection",
+      "type": "object",
+      "properties": {
+        "postId": { "type": "string" },
+        "userId": { "type": "string" },
+        "text": { "type": "string" }
+      }
+    },
+    "likes": {
+      "title": "likes",
+      "description": "Likes collection",
+      "type": "object",
+      "properties": {
+        "postId": { "type": "string" },
+        "userId": { "type": "string" }
+      }
+    },
+    "follows": {
+      "title": "follows",
+      "description": "Follows collection",
+      "type": "object",
+      "properties": {
+        "followerId": { "type": "string" },
+        "followingId": { "type": "string" }
+      }
+    },
+    "notifications": {
+      "title": "notifications",
+      "description": "Notifications collection",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "type": { "type": "string" }
+      }
+    }
+  }
+}
